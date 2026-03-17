@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POS ร้านอาหาร</title>
+
+<style>
+body {
+  font-family: Arial;
+  margin: 0;
+  background: #f1f3f6;
+}
+
+.header {
+  background: #111827;
+  color: white;
+  padding: 15px;
+  text-align: center;
+  font-size: 20px;
+}
+
+.container {
+  padding: 12px;
+}
+
+.card {
+  background: white;
+  padding: 12px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+
+input {
+  width: 100%;
+  padding: 8px;
+  margin-top: 5px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 5px;
+}
+
+button {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+.btn-add {
+  background: #2563eb;
+  color: white;
+}
+
+.btn-save {
+  background: #16a34a;
+  color: white;
+}
+
+.summary {
+  font-size: 18px;
+}
+
+.profit {
+  font-size: 22px;
+  font-weight: bold;
+}
+
+.history {
+  font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">🍜 POS ร้านอาหาร</div>
+
+<div class="container">
+
+  <div id="items"></div>
+
+  <button class="btn-add" onclick="addItem()">+ เพิ่มเมนู</button>
+  <br><br>
+
+  <button class="btn-save" onclick="saveSale()">💾 บันทึกยอดขายวันนี้</button>
+
+  <div class="card summary" id="summary"></div>
+
+  <div class="card history">
+    <b>📊 ประวัติยอดขาย</b>
+    <div id="history"></div>
+  </div>
+
+</div>
+
+<script>
+let items = [];
+
+function addItem() {
+  items.push({name:"", price:0, cost:0, qty:0});
+  render();
+}
+
+function render() {
+  const container = document.getElementById("items");
+  container.innerHTML = "";
+
+  items.forEach((item, i) => {
+    container.innerHTML += `
+    <div class="card">
+      <input placeholder="ชื่อเมนู" onchange="update(${i}, 'name', this.value)">
+      <div class="grid">
+        <input type="number" placeholder="ราคา" onchange="update(${i}, 'price', this.value)">
+        <input type="number" placeholder="ต้นทุน" onchange="update(${i}, 'cost', this.value)">
+        <input type="number" placeholder="จำนวน" onchange="update(${i}, 'qty', this.value)">
+      </div>
+    </div>
+    `;
+  });
+
+  calculate();
+}
+
+function update(i, field, value) {
+  items[i][field] = field === 'name' ? value : Number(value);
+  calculate();
+}
+
+function calculate() {
+  let revenue = 0;
+  let cost = 0;
+
+  items.forEach(i => {
+    revenue += i.price * i.qty;
+    cost += i.cost * i.qty;
+  });
+
+  let profit = revenue - cost;
+
+  document.getElementById("summary").innerHTML = `
+    💰 รายรับ: ${revenue.toLocaleString()} บาท <br>
+    📦 ต้นทุน: ${cost.toLocaleString()} บาท <br>
+    <div class="profit">📈 กำไร: ${profit.toLocaleString()} บาท</div>
+  `;
+}
+
+function saveSale() {
+  let revenue = 0;
+  let cost = 0;
+
+  items.forEach(i => {
+    revenue += i.price * i.qty;
+    cost += i.cost * i.qty;
+  });
+
+  let profit = revenue - cost;
+
+  let history = JSON.parse(localStorage.getItem("sales") || "[]");
+
+  history.push({
+    date: new Date().toLocaleString(),
+    revenue,
+    cost,
+    profit
+  });
+
+  localStorage.setItem("sales", JSON.stringify(history));
+
+  alert("บันทึกเรียบร้อย ✅");
+  loadHistory();
+}
+
+function loadHistory() {
+  let history = JSON.parse(localStorage.getItem("sales") || "[]");
+  let html = "";
+
+  history.reverse().forEach(h => {
+    html += `
+      <div>
+        ${h.date}<br>
+        💰 ${h.revenue} | 📈 ${h.profit}
+        <hr>
+      </div>
+    `;
+  });
+
+  document.getElementById("history").innerHTML = html;
+}
+
+addItem();
+loadHistory();
+</script>
+
+</body>
+</html>
